@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>東京自由行 2026</title>
+<title>我的旅行計畫</title>
 <style>
   :root {
     --ink:#4A443C; --paper:#F6F2EA; --surface:#FDFBF7;
@@ -40,8 +40,8 @@
   input[type=text], textarea { width:100%; border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:12px; background:var(--surface); color:var(--ink); }
   textarea { resize:vertical; min-height:44px; }
   .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--line);
-    display:flex; padding:8px 20px calc(env(safe-area-inset-bottom, 8px) + 6px); gap:10px; max-width:480px; margin:0 auto; }
-  .nav-btn { flex:1; display:flex; align-items:center; justify-content:center; padding:10px 0; background:none; border:none; border-radius:8px; cursor:pointer; color:var(--moss); font-size:13px; font-weight:600; }
+    display:flex; padding:8px 10px calc(env(safe-area-inset-bottom, 8px) + 6px); gap:6px; max-width:480px; margin:0 auto; }
+  .nav-btn { flex:1; display:flex; align-items:center; justify-content:center; padding:10px 4px; background:none; border:none; border-radius:8px; cursor:pointer; color:var(--moss); font-size:12px; font-weight:600; white-space:nowrap; }
   .nav-btn.active { color:var(--brick); background:var(--paper); font-weight:700; }
   .map-btn, .nav-link-btn {
     display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; text-decoration:none;
@@ -50,16 +50,22 @@
   }
   .map-btn { color:var(--brick); background:var(--surface); }
   .nav-link-btn { color:var(--moss); background:var(--surface); }
-  .card.now { box-shadow:0 0 0 1.5px var(--brick), 0 2px 8px rgba(189,122,92,0.25); }
-  .now-tag { font-size:10px; font-weight:700; color:#fff; background:var(--brick); border-radius:8px; padding:1px 7px; margin-left:auto; flex:0 0 auto; }
   .sec { font-size:12px; font-weight:700; color:var(--moss); letter-spacing:1px; margin:24px 0 8px; }
   .kv { display:flex; gap:12px; font-size:12px; line-height:1.7; margin-bottom:2px; }
-  .kv b { flex:0 0 36px; font-weight:600; color:var(--moss); }
-  .kv span { color:var(--ink); }
+  .kv b { flex:0 0 42px; font-weight:600; color:var(--moss); }
+  .kv span { color:var(--ink); white-space:pre-wrap; }
   .item-row { position:relative; display:flex; gap:12px; margin-bottom:14px; }
-  .item-row.dragging { opacity:0.55; }
   .insert-btn { font-size:11px; color:var(--moss); border:1px dashed var(--line); border-radius:12px; padding:3px 10px; }
   .mv-btn { font-size:12px; color:var(--moss); padding:0 4px; }
+  .archive-header {
+    cursor:pointer; user-select:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--surface); border-radius:14px; padding:14px 16px;
+    box-shadow:0 1px 2px rgba(74,68,60,0.06), 0 2px 8px rgba(74,68,60,0.04);
+  }
+  .archive-toggle-badge {
+    flex:0 0 auto; font-size:12px; font-weight:700; color:var(--brick);
+    background:var(--paper); border-radius:20px; padding:5px 11px; white-space:nowrap;
+  }
 </style>
 </head>
 <body>
@@ -69,85 +75,134 @@
 "use strict";
 
 /* ---------------- data ---------------- */
-const STORAGE_KEY = "jp-trip-2026-11-v2";
+const STORAGE_KEY = "blank-trip-with-past-v2";
 const uid = () => Math.random().toString(36).slice(2, 10);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 
+function defaultMeta() {
+  return {
+    subtitle: "TRIP PLAN",
+    title: "我的旅行計畫",
+    dateRange: "點擊右側編輯標題與日期",
+  };
+}
+
 function defaultDays() {
   return [
-    { id:"d1", date:"2026-11-14", dow:"六", theme:"哈利波特舞台劇", items:[
-      { t:"05:00", title:"機場集合", note:"備註｜長榮 BR184（TPE 2航廈）" },
-      { t:"07:55-12:00", title:"TPE→NRT", note:"VJW/紙本都準備 看哪個人少用哪個入境" },
-      { t:"13:42", title:"Access特急 前往三田站", note:"1. 直接刷suica即可・三田站(A08)下車\n>>直通車：往 羽田機場(下一班：14:22)\n2. 先買11/19回程的skyliner車票(11:00左右 日暮里>NRT-1航廈)", how:"備案\n如果錯過直通車，可以先搭乘往「上野」或「京成高砂」方向的 Access 特急：\n搭至日本橋站\n同站轉乘 「都營淺草線」（往西馬込 / 羽田機場方向）" },
-      { t:"15:00", title:"相鐵フレッサイン東京田町 Check-in", note:"備註｜予約番号 TDF59B8E2AFF9・休息半小時", map:"https://maps.app.goo.gl/BbacBnmH3wmEuZja9" },
-      { t:"16:00", title:"休息完準備出門", note:"先去超商買晚餐" },
-      { t:"16:00-16:30", title:"飯店→赤阪ACT劇場", note:"都營三田線(往西高島平)｜三田→日比谷(6分/4站)\n步行3分轉地鐵\n千代田線(往代代木上原)｜日比谷→赤阪(5分/3站)\n3B出口步行3分", map:"https://maps.app.goo.gl/hQnFhyR4h4KxKzca6" },
-      { t:"17:00", title:"過安檢", note:"備註｜中文導覽，押金現金 ¥10,000", map:"https://maps.app.goo.gl/58MivSiFnt8gK3Cq8" },
-      { t:"18:15-21:55", title:"觀賞舞台劇", note:"備註｜約3小時40分鐘" },
-      { t:"22:00", title:"回飯店", note:"" },
-    ]},
-    { id:"d2", date:"2026-11-15", dow:"日", theme:"御朱印＆池袋", items:[
-      { t:"08:30-09:00", title:"吃飯店早餐", note:"備註｜08:30集合吃早餐" },
-      { t:"09:10-09:50", title:"田町→法輪寺", note:"都營淺草線(往青砥)｜三田→日本橋(10分/5站)\n轉地鐵東西線(往三鷹)｜日本橋→早稻田(12分/6站)\n3B出口步行3分", map:"https://maps.app.goo.gl/Tp5bBT2hzEqtj2SVA" },
-      { t:"09:50-11:35", title:"法輪寺", note:"最晚11:35要離開", map:"https://maps.app.goo.gl/UXLznhmETQ2CNJxF7" },
-      { t:"11:35-12:15", title:"法輪寺→駒込", note:"地鐵東西線(往西船橋)｜早稻田→飯田橋(4分/2站)\n轉地鐵南北線(往赤羽岩淵)｜飯田橋→駒込(9分/4站)", map:"https://maps.app.goo.gl/kgckj4jRybJAvz136" },
-      { t:"12:30-13:30", title:"午餐: 焼肉あぶる。駒込店", note:"備註｜已訂位", map:"https://maps.app.goo.gl/98KmsAGpsHx5LEy26" },
-      { t:"13:40-14:30", title:"妙義神社", note:"行程｜紙雕御朱印＆貓貓御守", map:"https://maps.app.goo.gl/C7XXaV2tgMZYhBsn7" },
-      { t:"14:30-15:00", title:"駒込→池袋", note:"約15分\nJR山手線(內環．往澀谷)｜駒込→池袋(7分/3站)", map:"https://maps.app.goo.gl/MZBgydR7VUMwgvQL7" },
-      { t:"15:00-17:00", title:"池袋 東武百貨", note:"9-10F｜UNIQLO \n5F｜Mont-bell\n2F｜Russet" },
-      { t:"17:15-18:15", title:"池袋パルコ", note:"1F: ハーブス>吃晚餐\nB2: 蘋果糖\n5F: Seria(如果有要找東西再去)", map:"https://maps.app.goo.gl/QcYuMq9nG4vGXS7G6" },
-      { t:"18:30-19:30", title:"西武百貨 LOFT (9F-12F)", note:"如果還有力氣...沒力就回飯店\n", map:"https://maps.app.goo.gl/SYyS3uvzheT3TZXj7" },
-      { t:"", title:"回飯店", note:"JR山手線(內環．往澀谷) ｜池袋→田町(36分/14站)", map:"https://maps.app.goo.gl/ZsJUHjp5S7MVzGEN7" },
-    ]},
-    { id:"d3", date:"2026-11-16", dow:"一", theme:"鎌倉與長谷寺夜楓", items:[
-      { t:"09:00-10:15", title:"鎌倉", note:"早餐：9:00\n抵達：10:15", how:"1.從田町站搭 JR 山手線到品川\n2.轉乘 JR 橫須賀線前往鎌倉", map:"https://maps.app.goo.gl/qd2sBBUXrTxGwMLt8" },
-      { t:"10:15-12:30", title:"鎌倉小町通逛街+午餐", note:"備註｜\n御成町食堂／鎌倉茶々冰淇淋(靜岡抹茶)\n小町通：Miyoshi手打釜揚うどん、甘味処鎌倉蕨餅、寿清庵抹茶可麗餅、夢見屋四色糰子、Giraffa Curry Pan咖喱麵包\n餐廳：Tamagoyaki Ozawa（玉子燒日式料理，人多需要排隊）", map:"https://maps.app.goo.gl/qd2sBBUXrTxGwMLt8" },
-      { t:"13:00-14:00", title:"七里濱", note:"行程｜七里濱海岸：看海找富士山\n備註：如天氣好，可以考慮找咖啡廳", how:"鎌倉坐6站到七里濱（約25分鐘）" },
-      { t:"14:10-14:40", title:"鎌倉高校前", note:"行程｜拍照逗留約30分鐘\n*可以出站後向右走，較好拍照", how:"七里濱坐1站至鎌倉高校前（約4分鐘）", map:"https://maps.app.goo.gl/3PjKNjdBwicN41xv6" },
-      { t:"15:00-15:30", title:"江之島", note:"坐公車或走跨越江之島大橋", how:"方案一：\n江之電或步行到腰越站（1站），轉巴士N3至江之島（約8分）\n方案二：\n江之電到江之島站(2站)，轉江之電巴士F3/F31至江之島", map:"https://maps.app.goo.gl/TdEXTP1chEQirAjN6" },
-      { t:"16:10-17:30", title:"江之島散策", note:"行程｜可上江島神社（付費手扶梯Escar）\n備註｜海邊看夕陽，晚餐可選あさひ本店 / サンカフェ江の島，或者回田町吃" },
-      { t:"18:00-19:30", title:"返：飯店", note:"", how:"方案一（1hr8min)：坐巴士N3至腰越站，再搭江之電到藤澤車站，轉東海道本線搭4站至品川（32分鐘），品川轉山手線搭2站回田町。\n方案二（1hr16min)：走回片瀨江之島站，搭小田江之島線3站至藤澤車站，轉東海道本線搭4站至品川（32分鐘），品川轉京濱東北線2站到田町" },
-    ]},
-    { id:"d4", date:"2026-11-17", dow:"二", theme:"新宿御苑＆購物", items:[
-      { t:"08:45-09:15", title:"飯店吃早餐", note:"" },
-      { t:"09:30-10:15", title:"田町→新宿御苑", note:"東京都營 淺草線(往成田機場)｜三田→大門(3 分/1站)\n轉\n東京都營 大江戶線(往六本木)｜大門→國立競技場(12分/5站)\n步行五分鐘從千駄谷門進新宿御苑", map:"https://maps.app.goo.gl/EmHMkMZF1k7nABkJ7" },
-      { t:"10:15-11:30", title:"新宿御苑", note:"備註｜可找星巴克休息" },
-      { t:"11:45-13:00", title:"唐吉訶德 新宿東口本店", note:"", map:"https://maps.app.goo.gl/kNDv8idRMsGxwnTE8" },
-      { t:"13:30-14:30", title:"午餐 Masala Dining", note:"", map:"https://maps.app.goo.gl/BQMgwc43uz6U7jyy8" },
-      { t:"14:45-15:15", title:"新宿→日本橋", note:"地鐵丸之內線(往池袋) ｜新宿→赤阪見附(9分/5站)\n轉地鐵銀座線(往淺草)｜ 赤阪見附→日本橋(10分/6站)" },
-      { t:"15:15-16:45", title:"日本橋(Pokemon Center DX／無印良品)", note:"行程A｜Pokemon Center DX（高島屋SC東館5F），\n行程B｜無印良品 COREDO室町3店（走路約5-10分鐘）\n備註｜逛完約16:45日本橋站集合", map:"https://www.google.com/maps/search/?api=1&query=%E7%84%A1%E5%8D%B0%E8%89%AF%E5%93%81%20COREDO%E5%AE%A4%E7%94%BA3" },
-      { t:"16:45-17:00", title:"日本橋→三田", note:"都營淺草線(往西馬込)｜日本橋→三田(10分/4站)" },
-      { t:"17:00-19:00", title:"晚餐：煮込み天ぷらおでん 酒場8 田町店", note:"備註｜三田站步行3分鐘・田町站步行5分鐘・建築會館B1F・預算¥3,000-3,999", map:"https://www.google.com/maps/search/?api=1&query=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8D%80%E8%8A%9D5-26-20%20%E5%BB%BA%E7%AF%89%E4%BC%9A%E9%A4%A8" },
-      { t:"19:00-", title:"回飯店", note:"備註｜餐廳離飯店很近，走路即可", map:"https://maps.app.goo.gl/BbacBnmH3wmEuZja9" },
-    ]},
-    { id:"d5", date:"2026-11-18", dow:"三", theme:"日光", items:[
-      { t:"06:30", title:"往：淺草站", note:"", how:"搭計程車前往淺草", map:"https://maps.app.goo.gl/VjNfqosPAUZczXbX8" },
-      { t:"07:50-09:39", title:"搭車：往東武日光", note:"抵達｜09:39\n備註｜班次Spacia X 001｜7:50發車｜2號車廂 08排ABD\n出站可先到旁邊買炸饅頭（日光さかえや 揚げゆばま）んじゅう本舗" },
-      { t:"10:00", title:"往：車站對面租車店", note:"備註｜Toyota Rent a Car Nikko トヨタレンタカー 日光駅前店", map:"https://maps.app.goo.gl/kWnT8Y24VPmuudpj8?g_st=ic" },
-      { t:"10:30", title:"往：日光東照宮", note:"備註｜買門票（¥2400）", map:"https://maps.app.goo.gl/UV5arTYe1GM4x7jPA" },
-      { t:"12:00-13:00", title:"午餐", note:"備註｜午餐選擇\n1.さんない食堂・喫茶すいらん（豆腐皮料理），東照宮內\n2.HONGŪ CAFE 本宮カフェ（西式餐、老宅建築）需要走一小段路，吃這家可以順便去看神橋" },
-      { t:"13:00-13:35", title:"東照宮→華嚴瀑布", note:"", map:"https://maps.app.goo.gl/evBshnxWywLMKABG7?g_st=ic" },
-      { t:"13:35-14:30", title:"華嚴瀑布", note:"備註｜電梯門票¥600" },
-      { t:"14:30-15:00", title:"日光山中禪寺", note:"備註｜車程約5分鐘・有附設免費停車場", map:"https://maps.app.goo.gl/A4p3NNKBKKd63dp36" },
-      { t:"15:00-16:00", title:"義大利與英國大使館別墅紀念公園", note:"可環湖步行至沿途大使館", map:"https://maps.app.goo.gl/QLrVy4audeAk6Y426?g_st=ic" },
-      { t:"16:10-17:00", title:"中禪寺→東武日光", note:"最晚17:30需要還車", map:"https://maps.app.goo.gl/kWnT8Y24VPmuudpj8" },
-      { t:"17:30", title:"東武日光車站", note:"有時間的話車站附近晃晃" },
-      { t:"17:44-19:35", title:"東武日光→淺草", note:"備註｜班次Spacia X 012｜17:44發車｜2號車廂 09排ABD", map:"https://maps.app.goo.gl/xN9ttkfwU9Vmiazf8" },
-      { t:"19:35-20:35", title:"淺草晚餐", note:"尋覓晚餐\n1.Tokiwa Shokudō 浅草ときわ食堂\n2.天婦羅 葵丸進" },
-      { t:"21:00-21:30", title:"淺草→田町", note:"搭計程車回到飯店", map:"https://maps.app.goo.gl/YjRW5gUU9ViD2qbv8" },
-    ]},
-    { id:"d6", date:"2026-11-19", dow:"四", theme:"收心回家", items:[
-      { t:"08:30", title:"飯店退房", note:"" },
-      { t:"08:40-10:20", title:"車站附近吃早午餐&最後採買", note:"備註｜MSB大樓" },
-      { t:"10:30→11:30", title:"田町→成田機場(長榮 BR197-NRT 1航廈）", note:"JR山手線(內環．往東京/上野)｜田町→日暮里(21分/10站)\nSKYLINER｜日暮里→成田機場第1航廈(44分/4站)", map:"https://maps.app.goo.gl/TV14zGHMzqc53HkF8" },
-      { t:"12:00", title:"機場報到&託運", note:"" },
-      { t:"14:00", title:"返台", note:"備註｜預計17:05抵達" },
-    ]},
+    { id: uid(), date: "", dow: "", theme: "第 1 天", items: [] },
   ];
 }
 
-/* Only show a map button when a real Google Maps link has been entered for
-   this item — no auto fallback search, so items without a link stay clean. */
+function defaultPrep() {
+  return {
+    entryTitle: "入境／重要文件",
+    entryNote: "可在此填寫簽證、Visit Japan Web 或其他行前登記提醒。",
+    entryUrl: "",
+    flightOut: "",
+    flightBack: "",
+    hotelName: "",
+    hotelAddress: "",
+    hotelPhone: "",
+    hotelAccess: "",
+    hotelBooking: "",
+    taxiLabel1: "給司機看：回飯店",
+    taxiTitle1: "",
+    taxiAddr1: "",
+    taxiLabel2: "給司機看：備用地點",
+    taxiTitle2: "",
+    taxiAddr2: "",
+  };
+}
+
+function pastTokyoArchive() {
+  return {
+    id: "past-tokyo-2026-11",
+    subtitle: "TOKYO・KAMAKURA・NIKKO",
+    title: "東京自由行",
+    dateRange: "2026.11.14 — 11.19",
+    days: [
+      { id:"pd1", date:"2026-11-14", dow:"六", theme:"哈利波特舞台劇", items:[
+        { t:"05:00", title:"機場集合", note:"備註｜長榮 BR184（TPE 2航廈）" },
+        { t:"07:55-12:00", title:"TPE→NRT", note:"VJW/紙本都準備 看哪個人少用哪個入境" },
+        { t:"13:42", title:"Access特急 前往三田站", note:"1. 直接刷suica即可・三田站(A08)下車\n>>直通車：往 羽田機場(下一班：14:22)\n2. 先買11/19回程的skyliner車票(11:00左右 日暮里>NRT-1航廈)", how:"備案\n如果錯過直通車，可以先搭乘往「上野」或「京成高砂」方向的 Access 特急：\n搭至日本橋站\n同站轉乘 「都營淺草線」（往西馬込 / 羽田機場方向）" },
+        { t:"15:00", title:"相鐵フレッサイン東京田町 Check-in", note:"備註｜予約番号 TDF59B8E2AFF9・休息半小時", map:"https://maps.app.goo.gl/BbacBnmH3wmEuZja9" },
+        { t:"16:00", title:"休息完準備出門", note:"先去超商買晚餐" },
+        { t:"16:00-16:30", title:"飯店→赤阪ACT劇場", note:"都營三田線(往西高島平)｜三田→日比谷(6分/4站)\n步行3分轉地鐵\n千代田線(往代代木上原)｜日比谷→赤阪(5分/3站)\n3B出口步行3分", map:"https://maps.app.goo.gl/hQnFhyR4h4KxKzca6" },
+        { t:"17:00", title:"過安檢", note:"備註｜中文導覽，押金現金 ¥10,000", map:"https://maps.app.goo.gl/58MivSiFnt8gK3Cq8" },
+        { t:"18:15-21:55", title:"觀賞舞台劇", note:"備註｜約3小時40分鐘" },
+        { t:"22:00", title:"回飯店", note:"" },
+      ]},
+      { id:"pd2", date:"2026-11-15", dow:"日", theme:"御朱印＆池袋", items:[
+        { t:"08:30-09:00", title:"吃飯店早餐", note:"備註｜08:30集合吃早餐" },
+        { t:"09:10-09:50", title:"田町→法輪寺", note:"都營淺草線(往青砥)｜三田→日本橋(10分/5站)\n轉地鐵東西線(往三鷹)｜日本橋→早稻田(12分/6站)\n3B出口步行3分", map:"https://maps.app.goo.gl/Tp5bBT2hzEqtj2SVA" },
+        { t:"09:50-11:35", title:"法輪寺", note:"最晚11:35要離開", map:"https://maps.app.goo.gl/UXLznhmETQ2CNJxF7" },
+        { t:"11:35-12:15", title:"法輪寺→駒込", note:"地鐵東西線(往西船橋)｜早稻田→飯田橋(4分/2站)\n轉地鐵南北線(往赤羽岩淵)｜飯田橋→駒込(9分/4站)", map:"https://maps.app.goo.gl/kgckj4jRybJAvz136" },
+        { t:"12:30-13:30", title:"午餐: 焼肉あぶる。駒込店", note:"備註｜已訂位", map:"https://maps.app.goo.gl/98KmsAGpsHx5LEy26" },
+        { t:"13:40-14:30", title:"妙義神社", note:"行程｜紙雕御朱印＆貓貓御守", map:"https://maps.app.goo.gl/C7XXaV2tgMZYhBsn7" },
+        { t:"14:30-15:00", title:"駒込→池袋", note:"約15分\nJR山手線(內環．往澀谷)｜駒込→池袋(7分/3站)", map:"https://maps.app.goo.gl/MZBgydR7VUMwgvQL7" },
+        { t:"15:00-17:00", title:"池袋 東武百貨", note:"9-10F｜UNIQLO \n5F｜Mont-bell\n2F｜Russet" },
+        { t:"17:15-18:15", title:"池袋パルコ", note:"1F: ハーブス>吃晚餐\nB2: 蘋果糖\n5F: Seria(如果有要找東西再去)", map:"https://maps.app.goo.gl/QcYuMq9nG4vGXS7G6" },
+        { t:"18:30-19:30", title:"西武百貨 LOFT (9F-12F)", note:"如果還有力氣...沒力就回飯店\n", map:"https://maps.app.goo.gl/SYyS3uvzheT3TZXj7" },
+        { t:"", title:"回飯店", note:"JR山手線(內環．往澀谷) ｜池袋→田町(36分/14站)", map:"https://maps.app.goo.gl/ZsJUHjp5S7MVzGEN7" },
+      ]},
+      { id:"pd3", date:"2026-11-16", dow:"一", theme:"鎌倉與長谷寺夜楓", items:[
+        { t:"09:00-10:15", title:"鎌倉", note:"早餐：9:00\n抵達：10:15", how:"1.從田町站搭 JR 山手線到品川\n2.轉乘 JR 橫須賀線前往鎌倉", map:"https://maps.app.goo.gl/qd2sBBUXrTxGwMLt8" },
+        { t:"10:15-12:30", title:"鎌倉小町通逛街+午餐", note:"備註｜\n御成町食堂／鎌倉茶々冰淇淋(靜岡抹茶)\n小町通：Miyoshi手打釜揚うどん、甘味処鎌倉蕨餅、寿清庵抹茶可麗餅、夢見屋四色糰子、Giraffa Curry Pan咖喱麵包\n餐廳：Tamagoyaki Ozawa（玉子燒日式料理，人多需要排隊）", map:"https://maps.app.goo.gl/qd2sBBUXrTxGwMLt8" },
+        { t:"13:00-14:00", title:"七里濱", note:"行程｜七里濱海岸：看海找富士山\n備註：如天氣好，可以考慮找咖啡廳", how:"鎌倉坐6站到七里濱（約25分鐘）" },
+        { t:"14:10-14:40", title:"鎌倉高校前", note:"行程｜拍照逗留約30分鐘\n*可以出站後向右走，較好拍照", how:"七里濱坐1站至鎌倉高校前（約4分鐘）", map:"https://maps.app.goo.gl/3PjKNjdBwicN41xv6" },
+        { t:"15:00-15:30", title:"江之島", note:"坐公車或走跨越江之島大橋", how:"方案一：\n江之電或步行到腰越站（1站），轉巴士N3至江之島（約8分）\n方案二：\n江之電到江之島站(2站)，轉江之電巴士F3/F31至江之島", map:"https://maps.app.goo.gl/TdEXTP1chEQirAjN6" },
+        { t:"16:10-17:30", title:"江之島散策", note:"行程｜可上江島神社（付費手扶梯Escar）\n備註｜海邊看夕陽，晚餐可選あさひ本店 / サンカフェ江の島，或者回田町吃" },
+        { t:"18:00-19:30", title:"返：飯店", note:"", how:"方案一（1hr8min)：坐巴士N3至腰越站，再搭江之電到藤澤車站，轉東海道本線搭4站至品川（32分鐘），品川轉山手線搭2站回田町。\n方案二（1hr16min)：走回片瀨江之島站，搭小田江之島線3站至藤澤車站，轉東海道本線搭4站至品川（32分鐘），品川轉京濱東北線2站到田町" },
+      ]},
+      { id:"pd4", date:"2026-11-17", dow:"二", theme:"新宿御苑＆購物", items:[
+        { t:"08:45-09:15", title:"飯店吃早餐", note:"" },
+        { t:"09:30-10:15", title:"田町→新宿御苑", note:"東京都營 淺草線(往成田機場)｜三田→大門(3 分/1站)\n轉\n東京都營 大江戶線(往六本木)｜大門→國立競技場(12分/5站)\n步行五分鐘從千駄谷門進新宿御苑", map:"https://maps.app.goo.gl/EmHMkMZF1k7nABkJ7" },
+        { t:"10:15-11:30", title:"新宿御苑", note:"備註｜可找星巴克休息" },
+        { t:"11:45-13:00", title:"唐吉訶德 新宿東口本店", note:"", map:"https://maps.app.goo.gl/kNDv8idRMsGxwnTE8" },
+        { t:"13:30-14:30", title:"午餐 Masala Dining", note:"", map:"https://maps.app.goo.gl/BQMgwc43uz6U7jyy8" },
+        { t:"14:45-15:15", title:"新宿→日本橋", note:"地鐵丸之內線(往池袋) ｜新宿→赤阪見附(9分/5站)\n轉地鐵銀座線(往淺草)｜ 赤阪見附→日本橋(10分/6站)" },
+        { t:"15:15-16:45", title:"日本橋(Pokemon Center DX／無印良品)", note:"行程A｜Pokemon Center DX（高島屋SC東館5F），\n行程B｜無印良品 COREDO室町3店（走路約5-10分鐘）\n備註｜逛完約16:45日本橋站集合", map:"https://www.google.com/maps/search/?api=1&query=%E7%84%A1%E5%8D%B0%E8%89%AF%E5%93%81%20COREDO%E5%AE%A4%E7%94%BA3" },
+        { t:"16:45-17:00", title:"日本橋→三田", note:"都營淺草線(往西馬込)｜日本橋→三田(10分/4站)" },
+        { t:"17:00-19:00", title:"晚餐：煮込み天ぷらおでん 酒場8 田町店", note:"備註｜三田站步行3分鐘・田町站步行5分鐘・建築會館B1F・預算¥3,000-3,999", map:"https://www.google.com/maps/search/?api=1&query=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E8%8A%9D5-26-20%20%E5%BB%BA%E7%AF%89%E4%BC%9A%E9%A4%A8" },
+        { t:"19:00-", title:"回飯店", note:"備註｜餐廳離飯店很近，走路即可", map:"https://maps.app.goo.gl/BbacBnmH3wmEuZja9" },
+      ]},
+      { id:"pd5", date:"2026-11-18", dow:"三", theme:"日光", items:[
+        { t:"06:30", title:"往：淺草站", note:"", how:"搭計程車前往淺草", map:"https://maps.app.goo.gl/VjNfqosPAUZczXbX8" },
+        { t:"07:50-09:39", title:"搭車：往東武日光", note:"抵達｜09:39\n備註｜班次Spacia X 001｜7:50發車｜2號車廂 08排ABD\n出站可先到旁邊買炸饅頭（日光さかえや 揚げゆばま）んじゅう本舗" },
+        { t:"10:00", title:"往：車站對面租車店", note:"備註｜Toyota Rent a Car Nikko トヨタレンタカー 日光駅前店", map:"https://maps.app.goo.gl/kWnT8Y24VPmuudpj8?g_st=ic" },
+        { t:"10:30", title:"往：日光東照宮", note:"備註｜買門票（¥2400）", map:"https://maps.app.goo.gl/UV5arTYe1GM4x7jPA" },
+        { t:"12:00-13:00", title:"午餐", note:"備註｜午餐選擇\n1.さんない食堂・喫茶すいらん（豆腐皮料理），東照宮內\n2.HONGŪ CAFE 本宮カフェ（西式餐、老宅建築）需要走一小段路，吃這家可以順便去看神橋" },
+        { t:"13:00-13:35", title:"東照宮→華嚴瀑布", note:"", map:"https://maps.app.goo.gl/evBshnxWywLMKABG7?g_st=ic" },
+        { t:"13:35-14:30", title:"華嚴瀑布", note:"備註｜電梯門票¥600" },
+        { t:"14:30-15:00", title:"日光山中禪寺", note:"備註｜車程約5分鐘・有附設免費停車場", map:"https://maps.app.goo.gl/A4p3NNKBKKd63dp36" },
+        { t:"15:00-16:00", title:"義大利與英國大使館別墅紀念公園", note:"可環湖步行至沿途大使館", map:"https://maps.app.goo.gl/QLrVy4audeAk6Y426?g_st=ic" },
+        { t:"16:10-17:00", title:"中禪寺→東武日光", note:"最晚17:30需要還車", map:"https://maps.app.goo.gl/kWnT8Y24VPmuudpj8" },
+        { t:"17:30", title:"東武日光車站", note:"有時間的話車站附近晃晃" },
+        { t:"17:44-19:35", title:"東武日光→淺草", note:"備註｜班次Spacia X 012｜17:44發車｜2號車廂 09排ABD", map:"https://maps.app.goo.gl/xN9ttkfwU9Vmiazf8" },
+        { t:"19:35-20:35", title:"淺草晚餐", note:"尋覓晚餐\n1.Tokiwa Shokudō 浅草ときわ食堂\n2.天婦羅 葵丸進" },
+        { t:"21:00-21:30", title:"淺草→田町", note:"搭計程車回到飯店", map:"https://maps.app.goo.gl/YjRW5gUU9ViD2qbv8" },
+      ]},
+      { id:"pd6", date:"2026-11-19", dow:"四", theme:"收心回家", items:[
+        { t:"08:30", title:"飯店退房", note:"" },
+        { t:"08:40-10:20", title:"車站附近吃早午餐&最後採買", note:"備註｜MSB大樓" },
+        { t:"10:30→11:30", title:"田町→成田機場(長榮 BR197-NRT 1航廈）", note:"JR山手線(內環．往東京/上野)｜田町→日暮里(21分/10站)\nSKYLINER｜日暮里→成田機場第1航廈(44分/4站)", map:"https://maps.app.goo.gl/TV14zGHMzqc53HkF8" },
+        { t:"12:00", title:"機場報到&託運", note:"" },
+        { t:"14:00", title:"返台", note:"備註｜預計17:05抵達" },
+      ]},
+    ],
+    flightOut: "長榮 BR184｜TPE 2航廈\n07:55 起飛・12:00 抵達",
+    flightBack: "長榮 BR197｜NRT 1航廈\n14:00 起飛・17:05 抵達",
+    hotelName: "相鐵フレッサイン 東京田町",
+    hotelAddress: "〒108-0023\n東京都港区芝浦3-14-21",
+    hotelPhone: "03-5442-2031",
+    hotelAccess: "JR田町駅 芝浦口（東口）步行約4分",
+    hotelBooking: "TDF59B8E2AFF9",
+    taxi1: { label:"回飯店（田町）", title:"相鉄フレッサイン\n東京田町", addr:"〒108-0023\n東京都港区芝浦3-14-21" },
+    taxi2: { label:"東武淺草站", title:"東武浅草駅\n（松屋浅草）", addr:"〒111-0033\n東京都台東区花川戸1-4-1" },
+    checklist: ["護照", "手機", "錢包", "旅平險保單", "網路卡／WiFi分享器", "行李箱", "轉接頭／充電線", "常備藥品"],
+  };
+}
+
 function mapUrlFor(item) {
   if (item.map && item.map.trim()) return item.map.trim();
   return null;
@@ -165,52 +220,23 @@ function saveTrip(data) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
 }
 
-function defaultChecklist() {
-  return [
-    { id: uid(), text: "護照", packed: false },
-    { id: uid(), text: "手機", packed: false },
-    { id: uid(), text: "錢包", packed: false },
-    { id: uid(), text: "旅平險保單", packed: false },
-    { id: uid(), text: "網路卡／WiFi分享器", packed: false },
-    { id: uid(), text: "行李箱", packed: false },
-    { id: uid(), text: "轉接頭／充電線", packed: false },
-    { id: uid(), text: "常備藥品", packed: false },
-  ];
-}
-function defaultPeople() {
-  return ["我", "MA", "控"];
-}
-function defaultExpenses() {
-  return [];
-}
-
-/* Current date/time in Japan (Asia/Tokyo), used to jump to today and mark the current stop. */
-function tokyoNow() {
-  try {
-    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false }).formatToParts(new Date());
-    const g = (t) => parts.find(p => p.type === t).value;
-    return { date: g("year") + "-" + g("month") + "-" + g("day"), mins: (parseInt(g("hour"), 10) % 24) * 60 + parseInt(g("minute"), 10) };
-  } catch (e) { return null; }
-}
-function startMins(t) {
-  const m = /(\d{1,2}):(\d{2})/.exec(t || "");
-  return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
-}
-
 /* ---------------- state ---------------- */
-/* Prefer data already saved on this device (someone's own live edits);
-   otherwise fall back to a baked-in shared snapshot (from a shared file);
-   otherwise the built-in defaults further below. */
 const saved = loadTrip();
+const pastArchive = pastTokyoArchive();
 const state = {
-  days: (saved && saved.days) || defaultDays(),
-  people: (saved && saved.people) || defaultPeople(),
-  expenses: (saved && saved.expenses) || defaultExpenses(),
-  checklist: (saved && saved.checklist) || defaultChecklist(),
-  vjw: (saved && saved.vjw) || { qrDataUrl: null },
+  meta: (saved && saved.meta) || defaultMeta(),
+  days: (saved && saved.days && saved.days.length > 0) ? saved.days : defaultDays(),
+  people: (saved && Array.isArray(saved.people)) ? saved.people : [],
+  expenses: (saved && Array.isArray(saved.expenses)) ? saved.expenses : [],
+  checklist: (saved && Array.isArray(saved.checklist)) ? saved.checklist : [],
+  prep: (saved && saved.prep) ? { ...defaultPrep(), ...saved.prep } : defaultPrep(),
   tab: "itinerary",
   activeDayId: null,
+  pastExpanded: false,
+  pastDayId: pastArchive.days[0].id,
+  editingMeta: false,
   editingDay: false,
+  editingPrep: false,
   billForm: { title:"", amount:"", payer:"", split:[], mode:"equal", customShares:{}, dayId:null },
   billDayFilter: "all",
   showBillForm: false,
@@ -218,22 +244,22 @@ const state = {
   newChecklistItem: "",
   showDataDump: false,
   showTaxi: false,
-  taxiDest: "hotel",
+  taxiDest: "1",
+  pastTaxiModal: null,
 };
 state.activeDayId = state.days[0] ? state.days[0].id : null;
-(function () {
-  const now = tokyoNow();
-  if (!now) return;
-  const today = state.days.find(d => d.date === now.date);
-  if (today) { state.activeDayId = today.id; state.tab = "itinerary"; }
-})();
-if (!state.billForm.payer && state.people[0]) state.billForm.payer = state.people[0];
-if (state.billForm.split.length === 0) state.billForm.split = state.people.slice();
 
-function persist() { saveTrip({ days: state.days, people: state.people, expenses: state.expenses, checklist: state.checklist, vjw: state.vjw }); }
+function persist() {
+  saveTrip({
+    meta: state.meta,
+    days: state.days,
+    people: state.people,
+    expenses: state.expenses,
+    checklist: state.checklist,
+    prep: state.prep,
+  });
+}
 
-/* Get each participant's share amount for an expense (supports both the
-   older equal-split format and the newer custom per-person amounts). */
 function sharesFor(e) {
   if (e.shares) return e.shares;
   const share = e.amount / e.split.length;
@@ -275,37 +301,49 @@ function computeSettlements(balances) {
   return txns;
 }
 
+function dayShortLabel(d, i) {
+  if (d.date) {
+    const md = d.date.length >= 10 ? d.date.slice(5).replace("-", "/") : d.date;
+    return d.dow ? `${md}（${d.dow}）` : md;
+  }
+  return d.theme ? d.theme.slice(0, 6) : `Day ${i+1}`;
+}
+
 /* ---------------- render: itinerary tab ---------------- */
 function renderItinerary() {
   const days = state.days;
-  const idx = days.findIndex(d => d.id === state.activeDayId);
-  const active = days[idx] || days[0];
-  let nowIdx = -1;
-  const nowInfo = tokyoNow();
-  if (nowInfo && active.date === nowInfo.date) {
-    active.items.forEach((it, k) => { const s = startMins(it.t); if (s !== null && s <= nowInfo.mins) nowIdx = k; });
-  }
+  let idx = days.findIndex(d => d.id === state.activeDayId);
+  if (idx < 0) { idx = 0; state.activeDayId = days[0].id; }
+  const active = days[idx];
 
   const tabs = days.map((d, i) => `
     <div class="station-tab${d.id === state.activeDayId ? " active" : ""}" data-action="select-day" data-day="${d.id}">
-      <div style="display:flex;align-items:baseline;justify-content:center;gap:5px;white-space:nowrap;">
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;">
         <span style="font-size:11px;font-weight:700;letter-spacing:0.5px;">DAY ${i+1}</span>
-        <span class="disp" style="font-size:12px;">${esc(d.date.slice(5).replace("-", "/"))}（${esc(d.dow)}）</span>
+        ${d.date ? `<span class="disp" style="font-size:11px;">${esc(d.date.length >= 10 ? d.date.slice(5).replace("-", "/") : d.date)}${d.dow ? `(${esc(d.dow)})` : ""}</span>` : ""}
       </div>
     </div>`).join("");
 
-  const themeBlock = state.editingDay
-    ? `<div style="padding:0 20px 8px;"><input type="text" data-action="edit-theme" value="${esc(active.theme)}" placeholder="這天的主題" /></div>`
+  const addDayTab = `
+    <div class="station-tab" data-action="add-day" style="border:1px dashed var(--brass);background:transparent;color:var(--brass);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">
+      ＋ 加一天
+    </div>`;
+
+  const dayMetaEditor = state.editingDay
+    ? `<div style="padding:0 20px 10px;display:flex;flex-direction:column;gap:6px;">
+        <input type="text" data-action="edit-day-field" data-field="theme" value="${esc(active.theme)}" placeholder="這天的主題（例如：市區散步）" />
+        <div style="display:flex;gap:6px;">
+          <input type="text" style="flex:1;" data-action="edit-day-field" data-field="date" value="${esc(active.date)}" placeholder="日期（例：2027-04-01）" />
+          <input type="text" style="width:76px;" data-action="edit-day-field" data-field="dow" value="${esc(active.dow)}" placeholder="星期" />
+          ${days.length > 1 ? `<button class="icon-btn" data-action="remove-day" style="color:var(--brick);border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:12px;">刪這天</button>` : ""}
+        </div>
+      </div>`
     : "";
 
   const items = active.items.map((it, i) => {
     const mapUrl = mapUrlFor(it);
-    const mapBtn = mapUrl
-      ? `<a class="map-btn" href="${esc(mapUrl)}" rel="noopener">📍 地圖</a>`
-      : "";
-    const howBlock = it.how
-      ? `<details class="how-details"><summary class="nav-link-btn">路線</summary><div class="how-text">${esc(it.how)}</div></details>`
-      : "";
+    const mapBtn = mapUrl ? `<a class="map-btn" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 地圖</a>` : "";
+    const howBlock = it.how ? `<details class="how-details"><summary class="nav-link-btn">路線</summary><div class="how-text">${esc(it.how)}</div></details>` : "";
     const actionsRow = (mapBtn || howBlock)
       ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:8px;">${mapBtn}${howBlock}</div>`
       : "";
@@ -313,11 +351,10 @@ function renderItinerary() {
       return `
       <div class="item-row" data-idx="${i}">
         <div class="dot"></div>
-        <div class="card${i === nowIdx ? " now" : ""}" style="flex:1;">
+        <div class="card" style="flex:1;">
           <div style="display:flex;align-items:baseline;gap:8px;">
             <span class="disp" style="font-weight:700;font-size:14px;color:var(--brick);">${esc(it.t)}</span>
             <span style="font-weight:600;font-size:14px;">${esc(it.title)}</span>
-            ${i === nowIdx ? `<span class="now-tag">現在</span>` : ""}
           </div>
           ${it.note ? `<div style="font-size:12px;color:var(--moss);margin-top:3px;white-space:pre-wrap;">${esc(it.note)}</div>` : ""}
           ${actionsRow}
@@ -338,27 +375,27 @@ function renderItinerary() {
           </div>
           <textarea data-action="edit-item" data-idx="${i}" data-field="note" placeholder="備註 / 地點">${esc(it.note)}</textarea>
           <textarea data-action="edit-item" data-idx="${i}" data-field="how" placeholder="怎麼去（路線、轉乘、車程⋯留空則不顯示）">${esc(it.how || "")}</textarea>
-          <input type="text" data-action="edit-item" data-idx="${i}" data-field="map" value="${esc(it.map || "")}" placeholder="Google 地圖連結（填了會同時顯示「導航」按鈕）" />
+          <input type="text" data-action="edit-item" data-idx="${i}" data-field="map" value="${esc(it.map || "")}" placeholder="Google 地圖連結（留空則不顯示按鈕）" />
         </div>
       </div>`;
   }).join("");
 
   const addBtn = state.editingDay
-    ? `<button class="icon-btn" data-action="add-item" data-idx="${active.items.length}" style="margin-left:34px;border:1.5px dashed var(--moss);border-radius:10px;padding:8px 14px;color:var(--moss);font-size:13px;font-weight:600;">＋ 新增項目（最後）</button>`
+    ? `<button class="icon-btn" data-action="add-item" data-idx="${active.items.length}" style="margin-left:34px;border:1.5px dashed var(--moss);border-radius:10px;padding:8px 14px;color:var(--moss);font-size:13px;font-weight:600;">＋ 新增項目</button>`
     : "";
 
   return `
     <div>
-      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;padding:14px 16px 10px;">${tabs}</div>
-      <div style="padding:0 20px 8px;text-align:right;">
-        <button data-action="sync-latest" style="background:none;border:none;color:var(--brass);font-size:11px;font-weight:700;cursor:pointer;text-decoration:underline;">↺ 套用最新版行程＋旅伴名單</button>
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;padding:14px 16px 10px;">
+        ${tabs}
+        ${addDayTab}
       </div>
       <div style="padding:4px 20px 8px;display:flex;align-items:center;justify-content:space-between;">
         <div style="display:flex;align-items:center;gap:10px;">
           <button class="icon-btn" data-action="prev-day" ${idx===0?"disabled style='opacity:.3'":""}>‹</button>
           <div>
-            <div class="disp" style="font-size:22px;font-weight:700;line-height:1.1;">${esc(active.theme)}</div>
-            <div style="font-size:12px;color:var(--moss);margin-top:2px;">${esc(active.date)}（${esc(active.dow)}）</div>
+            <div class="disp" style="font-size:22px;font-weight:700;line-height:1.1;">${esc(active.theme || `DAY ${idx+1}`)}</div>
+            <div style="font-size:12px;color:var(--moss);margin-top:2px;">${active.date ? esc(active.date) + (active.dow ? `（${esc(active.dow)}）` : "") : "尚未填寫日期"}</div>
           </div>
           <button class="icon-btn" data-action="next-day" ${idx===days.length-1?"disabled style='opacity:.3'":""}>›</button>
         </div>
@@ -366,11 +403,11 @@ function renderItinerary() {
           ✎ ${state.editingDay ? "完成" : "編輯"}
         </button>
       </div>
-      ${themeBlock}
+      ${dayMetaEditor}
       <div class="rail-wrap">
         <div class="rail-line"></div>
         <div class="items-list">
-          ${items || `<div style="padding-left:34px;color:var(--moss);font-size:13px;">這天還沒有安排行程。</div>`}
+          ${items || `<div style="padding-left:34px;color:var(--moss);font-size:13px;">這天還沒有安排行程，點右上角「✎ 編輯」新增。</div>`}
         </div>
         ${addBtn}
       </div>
@@ -379,21 +416,22 @@ function renderItinerary() {
 
 /* ---------------- render: bill tab ---------------- */
 function renderBill() {
-  const filterDay = state.billDayFilter; // "all" or a day id
+  const filterDay = state.billDayFilter;
   const visibleExpenses = filterDay === "all" ? state.expenses : state.expenses.filter(e => e.dayId === filterDay);
   const total = visibleExpenses.reduce((s, e) => s + e.amount, 0);
   const balances = computeBalances(visibleExpenses);
   const settlements = computeSettlements(balances);
 
   const dayLabel = (id) => {
-    const d = state.days.find(x => x.id === id);
-    return d ? d.date.slice(5).replace("-", "/") : "";
+    const i = state.days.findIndex(x => x.id === id);
+    if (i < 0) return "";
+    return dayShortLabel(state.days[i], i);
   };
 
   const filterPills = `
     <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;">
       <button class="pill-btn${filterDay==="all"?" on":""}" data-action="set-bill-filter" data-day="all" style="flex:0 0 auto;">全部</button>
-      ${state.days.map(d => `<button class="pill-btn${filterDay===d.id?" on":""}" data-action="set-bill-filter" data-day="${d.id}" style="flex:0 0 auto;">${esc(d.date.slice(5).replace("-", "/"))}</button>`).join("")}
+      ${state.days.map((d, i) => `<button class="pill-btn${filterDay===d.id?" on":""}" data-action="set-bill-filter" data-day="${d.id}" style="flex:0 0 auto;">${esc(dayShortLabel(d, i))}</button>`).join("")}
     </div>`;
 
   const peopleChips = state.people.map(p => `
@@ -408,13 +446,13 @@ function renderBill() {
 
   const formBlock = state.showBillForm ? `
     <div class="card" style="margin-bottom:12px;">
-      <input type="text" data-action="bill-field" data-field="title" value="${esc(state.billForm.title)}" placeholder="項目名稱（例如：築地午餐）" style="margin-bottom:8px;" />
-      <input type="text" inputmode="decimal" data-action="bill-field" data-field="amount" value="${esc(state.billForm.amount)}" placeholder="總金額（円）" style="margin-bottom:8px;" />
+      <input type="text" data-action="bill-field" data-field="title" value="${esc(state.billForm.title)}" placeholder="項目名稱（例如：午餐）" style="margin-bottom:8px;" />
+      <input type="text" inputmode="decimal" data-action="bill-field" data-field="amount" value="${esc(state.billForm.amount)}" placeholder="總金額" style="margin-bottom:8px;" />
 
       <div style="font-size:12px;color:var(--moss);margin-bottom:4px;">哪一天的支出？</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
         <button class="pill-btn${!state.billForm.dayId?" on":""}" data-action="set-bill-day" data-day="">不指定</button>
-        ${state.days.map(d => `<button class="pill-btn${state.billForm.dayId===d.id?" on":""}" data-action="set-bill-day" data-day="${d.id}">${esc(d.date.slice(5).replace("-", "/"))}</button>`).join("")}
+        ${state.days.map((d, i) => `<button class="pill-btn${state.billForm.dayId===d.id?" on":""}" data-action="set-bill-day" data-day="${d.id}">${esc(dayShortLabel(d, i))}</button>`).join("")}
       </div>
 
       <div style="font-size:12px;color:var(--moss);margin-bottom:4px;">誰付的錢？</div>
@@ -441,7 +479,7 @@ function renderBill() {
             </div>`).join("")}
         </div>
         <div id="custDiffHint" style="font-size:12px;margin-bottom:12px;color:${custDiff===0 ? "var(--moss)" : "var(--brick)"};font-weight:${custDiff===0?"400":"700"};">
-          ${custDiff === 0 ? `✓ 剛好分配完 ¥${custTotal.toLocaleString()}` : (custDiff > 0 ? `還差 ¥${custDiff.toLocaleString()} 未分配` : `已超過總金額 ¥${Math.abs(custDiff).toLocaleString()}`)}
+          ${custDiff === 0 ? `✓ 剛好分配完 $${custTotal.toLocaleString()}` : (custDiff > 0 ? `還差 $${custDiff.toLocaleString()} 未分配` : `已超過總金額 $${Math.abs(custDiff).toLocaleString()}`)}
         </div>`}
 
       <button data-action="submit-expense" style="width:100%;background:var(--brick);color:#fff;border:none;border-radius:8px;padding:10px 0;font-weight:700;font-size:13px;cursor:pointer;">儲存支出</button>
@@ -453,7 +491,7 @@ function renderBill() {
     const isEven = names.length > 0 && names.every(n => Math.abs(shares[n] - shares[names[0]]) < 0.01);
     const breakdown = isEven
       ? `${names.length} 人均分（${esc(names.join("、"))}）`
-      : names.map(n => `${esc(n)} ¥${Math.round(shares[n]).toLocaleString()}`).join("、");
+      : names.map(n => `${esc(n)} $${Math.round(shares[n]).toLocaleString()}`).join("、");
     const dTag = e.dayId ? `<span style="color:var(--brass);">${esc(dayLabel(e.dayId))}・</span>` : "";
     return `
     <div class="card" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
@@ -462,7 +500,7 @@ function renderBill() {
         <div style="font-size:11px;color:var(--moss);margin-top:2px;">${dTag}${esc(e.payer)} 付款 ・ ${breakdown}</div>
       </div>
       <div style="text-align:right;flex:0 0 auto;margin-left:10px;">
-        <div class="disp" style="font-weight:700;font-size:14px;">¥${e.amount.toLocaleString()}</div>
+        <div class="disp" style="font-weight:700;font-size:14px;">$${e.amount.toLocaleString()}</div>
         <button class="icon-btn" data-action="remove-expense" data-id="${e.id}" style="color:var(--brick);margin-top:4px;">🗑</button>
       </div>
     </div>`;
@@ -470,7 +508,7 @@ function renderBill() {
 
   const balanceRows = state.people.map(p => {
     const v = Math.round(balances[p] || 0);
-    const label = v > 0 ? `應收 ¥${v.toLocaleString()}` : v < 0 ? `應付 ¥${Math.abs(v).toLocaleString()}` : "已結清";
+    const label = v > 0 ? `應收 $${v.toLocaleString()}` : v < 0 ? `應付 $${Math.abs(v).toLocaleString()}` : "已結清";
     const color = v > 0 ? "var(--moss)" : v < 0 ? "var(--brick)" : "var(--ink)";
     return `<div style="display:flex;justify-content:space-between;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:6px;">
       <span>${esc(p)}</span><span style="font-weight:700;color:${color};">${label}</span></div>`;
@@ -481,7 +519,7 @@ function renderBill() {
     : settlements.map(s => `
       <div style="display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:6px;">
         <span style="font-weight:700;">${esc(s.from)}</span><span style="color:var(--brass);">→</span><span style="font-weight:700;">${esc(s.to)}</span>
-        <span style="margin-left:auto;font-weight:700;color:var(--brick);">¥${s.amt.toLocaleString()}</span>
+        <span style="margin-left:auto;font-weight:700;color:var(--brick);">$${s.amt.toLocaleString()}</span>
       </div>`).join("");
 
   const scopeLabel = filterDay === "all" ? "全部" : dayLabel(filterDay);
@@ -489,12 +527,14 @@ function renderBill() {
   return `
     <div style="padding:16px 20px 20px;">
       <div class="disp" style="font-size:22px;font-weight:700;margin-bottom:4px;">分帳</div>
-      <div style="font-size:12px;color:var(--moss);margin-bottom:12px;">${esc(scopeLabel)}總支出 ¥${total.toLocaleString()}（共 ${visibleExpenses.length} 筆）</div>
+      <div style="font-size:12px;color:var(--moss);margin-bottom:12px;">${esc(scopeLabel)}總支出 $${total.toLocaleString()}（共 ${visibleExpenses.length} 筆）</div>
 
       ${filterPills}
 
       <div style="font-weight:700;font-size:13px;margin-bottom:8px;">👥 旅伴</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">${peopleChips}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        ${peopleChips || `<span style="font-size:12px;color:var(--moss);">尚未新增旅伴</span>`}
+      </div>
       <div style="display:flex;gap:6px;margin-bottom:18px;">
         <input type="text" id="newPersonInput" value="${esc(state.newPerson)}" placeholder="新增旅伴姓名" style="flex:1;" />
         <button data-action="add-person" style="background:var(--ink);color:#fff;border:none;border-radius:8px;padding:0 14px;cursor:pointer;">＋</button>
@@ -502,7 +542,7 @@ function renderBill() {
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <div style="font-weight:700;font-size:13px;">🧾 支出紀錄</div>
-        <button data-action="toggle-bill-form" style="display:flex;align-items:center;gap:5px;background:${state.showBillForm?"var(--ink)":"var(--brick)"};color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;" ${state.people.length===0?"disabled":""}>
+        <button data-action="toggle-bill-form" style="display:flex;align-items:center;gap:5px;background:${state.showBillForm?"var(--ink)":"var(--brick)"};color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;" ${state.people.length===0?"disabled style='opacity:.4;cursor:not-allowed;'":""}>
           ＋ ${state.showBillForm ? "取消" : "新增支出"}
         </button>
       </div>
@@ -515,11 +555,14 @@ function renderBill() {
       <div style="margin-bottom:20px;">${balanceRows}</div>
       <div style="font-weight:700;font-size:13px;margin-bottom:8px;">🔁 ${filterDay==="all" ? "建議還款" : "當日結清建議"}</div>
       <div>${settleRows}</div>` : ""}
+
+      <div style="margin-top:28px;"><button class="pill-btn" data-action="clear-bill">清空旅伴與支出紀錄</button></div>
     </div>`;
 }
 
 /* ---------------- render: prep (行前準備) tab ---------------- */
 function renderPrep() {
+  const p = state.prep;
   const packedCount = state.checklist.filter(i => i.packed).length;
   const total = state.checklist.length;
 
@@ -532,45 +575,87 @@ function renderPrep() {
       <button class="icon-btn" data-action="remove-checklist-item" data-id="${item.id}" style="color:var(--brick);">✕</button>
     </div>`).join("");
 
-  const kv = (k, v) => `<div class="kv"><b>${k}</b><span>${v}</span></div>`;
+  const kv = (k, v) => v ? `<div class="kv"><b>${k}</b><span>${esc(v)}</span></div>` : "";
+
+  const prepEditor = `
+    <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+      <div style="font-size:12px;font-weight:700;color:var(--moss);">入境／重要文件</div>
+      <input type="text" data-action="edit-prep" data-field="entryTitle" value="${esc(p.entryTitle)}" placeholder="標題" />
+      <textarea data-action="edit-prep" data-field="entryNote" placeholder="說明">${esc(p.entryNote)}</textarea>
+      <input type="text" data-action="edit-prep" data-field="entryUrl" value="${esc(p.entryUrl)}" placeholder="網址（選填）" />
+
+      <div style="font-size:12px;font-weight:700;color:var(--moss);margin-top:6px;">航班</div>
+      <textarea data-action="edit-prep" data-field="flightOut" placeholder="去程資訊">${esc(p.flightOut)}</textarea>
+      <textarea data-action="edit-prep" data-field="flightBack" placeholder="回程資訊">${esc(p.flightBack)}</textarea>
+
+      <div style="font-size:12px;font-weight:700;color:var(--moss);margin-top:6px;">住宿</div>
+      <input type="text" data-action="edit-prep" data-field="hotelName" value="${esc(p.hotelName)}" placeholder="飯店名稱" />
+      <textarea data-action="edit-prep" data-field="hotelAddress" placeholder="地址">${esc(p.hotelAddress)}</textarea>
+      <input type="text" data-action="edit-prep" data-field="hotelPhone" value="${esc(p.hotelPhone)}" placeholder="電話" />
+      <input type="text" data-action="edit-prep" data-field="hotelAccess" value="${esc(p.hotelAccess)}" placeholder="交通方式" />
+      <input type="text" data-action="edit-prep" data-field="hotelBooking" value="${esc(p.hotelBooking)}" placeholder="訂位編號" />
+
+      <div style="font-size:12px;font-weight:700;color:var(--moss);margin-top:6px;">給司機看的大字卡</div>
+      <input type="text" data-action="edit-prep" data-field="taxiLabel1" value="${esc(p.taxiLabel1)}" placeholder="按鈕 1 名稱" />
+      <input type="text" data-action="edit-prep" data-field="taxiTitle1" value="${esc(p.taxiTitle1)}" placeholder="目的地 1 名稱（大字顯示）" />
+      <textarea data-action="edit-prep" data-field="taxiAddr1" placeholder="目的地 1 地址">${esc(p.taxiAddr1)}</textarea>
+      <input type="text" data-action="edit-prep" data-field="taxiLabel2" value="${esc(p.taxiLabel2)}" placeholder="按鈕 2 名稱" />
+      <input type="text" data-action="edit-prep" data-field="taxiTitle2" value="${esc(p.taxiTitle2)}" placeholder="目的地 2 名稱（大字顯示）" />
+      <textarea data-action="edit-prep" data-field="taxiAddr2" placeholder="目的地 2 地址">${esc(p.taxiAddr2)}</textarea>
+    </div>`;
+
+  const hasFlight = p.flightOut || p.flightBack;
+  const hasHotel = p.hotelName || p.hotelAddress || p.hotelPhone || p.hotelAccess || p.hotelBooking;
+  const hasTaxi1 = p.taxiTitle1 || p.taxiAddr1;
+  const hasTaxi2 = p.taxiTitle2 || p.taxiAddr2;
 
   return `
     <div style="padding:16px 20px 24px;">
-      <div class="disp" style="font-size:22px;font-weight:700;margin-bottom:4px;">行前準備</div>
-      <div style="font-size:12px;color:var(--moss);">出發前確認好，安心出門</div>
-
-      <div class="sec">入境</div>
-      <div class="card" style="padding:12px 14px;">
-        <div style="font-size:14px;font-weight:700;">Visit Japan Web</div>
-        <div style="font-size:12px;color:var(--moss);margin:4px 0 10px;line-height:1.6;">出發前先上網站完成登記，通關時出示 QR Code。</div>
-        <a href="https://www.vjw.digital.go.jp/" rel="noopener" class="map-btn">前往網站</a>
-      </div>
-
-      <div class="sec">航班</div>
-      <div class="card" style="padding:12px 14px;">
-        ${kv("去程", "長榮 BR184｜TPE 2航廈<br/>07:55 起飛・12:00 抵達")}
-        <div style="height:1px;background:var(--line);margin:8px 0;"></div>
-        ${kv("回程", "長榮 BR197｜NRT 1航廈<br/>14:00 起飛・17:05 抵達")}
-      </div>
-
-      <div class="sec">住宿</div>
-      <div class="card" style="padding:12px 14px;">
-        <div style="font-size:14px;font-weight:700;margin-bottom:8px;">相鐵フレッサイン 東京田町</div>
-        ${kv("地址", "〒108-0023<br/>東京都港区芝浦3-14-21")}
-        ${kv("電話", "03-5442-2031")}
-        ${kv("交通", "JR田町駅 芝浦口（東口）步行約4分")}
-        ${kv("訂位", "TDF59B8E2AFF9")}
-        <div style="margin-top:10px;"><a class="map-btn" href="tel:0354422031">撥打飯店</a></div>
-      </div>
-
-      <div class="sec">給計程車司機看</div>
-      <div class="card" style="padding:12px 14px;">
-        <div style="font-size:12px;color:var(--moss);margin-bottom:10px;line-height:1.6;">點下去會顯示大字日文地址，直接拿給司機看。</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="pill-btn" data-action="toggle-taxi" data-dest="hotel" style="border-color:var(--brick);color:var(--brick);">回飯店（田町）</button>
-          <button class="pill-btn" data-action="toggle-taxi" data-dest="asakusa" style="border-color:var(--brick);color:var(--brick);">東武淺草站</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="disp" style="font-size:22px;font-weight:700;margin-bottom:4px;">行前準備</div>
+          <div style="font-size:12px;color:var(--moss);">出發前確認好，安心出門</div>
         </div>
+        <button data-action="toggle-edit-prep" style="background:${state.editingPrep?"var(--ink)":"var(--surface)"};color:${state.editingPrep?"#fff":"var(--ink)"};border:1.5px solid var(--ink);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">
+          ✎ ${state.editingPrep ? "完成" : "編輯資訊"}
+        </button>
       </div>
+
+      ${state.editingPrep ? prepEditor : `
+        <div class="sec">${esc(p.entryTitle || "入境／重要文件")}</div>
+        <div class="card" style="padding:12px 14px;">
+          <div style="font-size:12px;color:var(--moss);line-height:1.6;white-space:pre-wrap;">${esc(p.entryNote || "尚未填寫")}</div>
+          ${p.entryUrl ? `<div style="margin-top:10px;"><a href="${esc(p.entryUrl)}" target="_blank" rel="noopener" class="map-btn">前往網站</a></div>` : ""}
+        </div>
+
+        <div class="sec">航班</div>
+        <div class="card" style="padding:12px 14px;">
+          ${hasFlight ? `${kv("去程", p.flightOut)}${p.flightOut && p.flightBack ? `<div style="height:1px;background:var(--line);margin:8px 0;"></div>` : ""}${kv("回程", p.flightBack)}` : `<div style="font-size:12px;color:var(--moss);">尚未填寫航班資訊</div>`}
+        </div>
+
+        <div class="sec">住宿</div>
+        <div class="card" style="padding:12px 14px;">
+          ${hasHotel ? `
+            ${p.hotelName ? `<div style="font-size:14px;font-weight:700;margin-bottom:8px;">${esc(p.hotelName)}</div>` : ""}
+            ${kv("地址", p.hotelAddress)}
+            ${kv("電話", p.hotelPhone)}
+            ${kv("交通", p.hotelAccess)}
+            ${kv("訂位", p.hotelBooking)}
+            ${p.hotelPhone ? `<div style="margin-top:10px;"><a class="map-btn" href="tel:${esc(p.hotelPhone.replace(/[^0-9+]/g, ""))}">撥打飯店</a></div>` : ""}
+          ` : `<div style="font-size:12px;color:var(--moss);">尚未填寫住宿資訊</div>`}
+        </div>
+
+        <div class="sec">給司機看</div>
+        <div class="card" style="padding:12px 14px;">
+          ${(hasTaxi1 || hasTaxi2) ? `
+            <div style="font-size:12px;color:var(--moss);margin-bottom:10px;line-height:1.6;">點下去會顯示大字地址，直接拿給司機看。</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${hasTaxi1 ? `<button class="pill-btn" data-action="toggle-taxi" data-dest="1" style="border-color:var(--brick);color:var(--brick);">${esc(p.taxiLabel1 || "目的地 1")}</button>` : ""}
+              ${hasTaxi2 ? `<button class="pill-btn" data-action="toggle-taxi" data-dest="2" style="border-color:var(--brick);color:var(--brick);">${esc(p.taxiLabel2 || "目的地 2")}</button>` : ""}
+            </div>
+          ` : `<div style="font-size:12px;color:var(--moss);">點右上角「✎ 編輯資訊」可設定大字卡地址</div>`}
+        </div>
+      `}
 
       <div class="sec" style="display:flex;justify-content:space-between;align-items:baseline;"><span>行李清單</span><span style="font-weight:400;letter-spacing:0;">${packedCount} / ${total} 已準備</span></div>
       <div style="margin-bottom:8px;">${checklistRows || `<div style="font-size:13px;color:var(--moss);padding:6px 0;">清單是空的，新增第一項吧。</div>`}</div>
@@ -580,27 +665,149 @@ function renderPrep() {
       </div>
 
       <div class="sec">資料備份</div>
-      <div style="font-size:12px;color:var(--moss);line-height:1.6;margin-bottom:8px;">想請 Claude 照你手機上改過的內容更新檔案時，在這裡複製目前資料貼給 Claude。</div>
-      <button data-action="toggle-data-dump" class="pill-btn">${state.showDataDump ? "隱藏" : "顯示目前資料"}</button>
+      <div style="font-size:12px;color:var(--moss);line-height:1.6;margin-bottom:8px;">可以複製目前的全部資料做備份，或清空重新開始。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button data-action="toggle-data-dump" class="pill-btn">${state.showDataDump ? "隱藏資料" : "顯示目前資料"}</button>
+        <button data-action="reset-all" class="pill-btn" style="color:var(--brick);border-color:var(--brick);">清空全部重設</button>
+      </div>
       ${state.showDataDump ? `
-        <textarea id="dataDumpText" readonly style="width:100%;min-height:160px;margin-top:10px;font-family:monospace;font-size:11px;" onclick="this.select()">${esc(JSON.stringify({ days: state.days, people: state.people, expenses: state.expenses, checklist: state.checklist }, null, 2))}</textarea>
+        <textarea id="dataDumpText" readonly style="width:100%;min-height:160px;margin-top:10px;font-family:monospace;font-size:11px;" onclick="this.select()">${esc(JSON.stringify({ meta: state.meta, days: state.days, people: state.people, expenses: state.expenses, checklist: state.checklist, prep: state.prep }, null, 2))}</textarea>
         <button data-action="copy-data-dump" class="pill-btn" style="margin-top:8px;">複製</button>
       ` : ""}
     </div>`;
 }
 
+/* ---------------- render: past trips tab (collapsible archive) ---------------- */
+function renderPast() {
+  const days = pastArchive.days;
+  let idx = days.findIndex(d => d.id === state.pastDayId);
+  if (idx < 0) { idx = 0; state.pastDayId = days[0].id; }
+  const active = days[idx];
+
+  const tabs = days.map((d, i) => `
+    <div class="station-tab${d.id === state.pastDayId ? " active" : ""}" data-action="select-past-day" data-day="${d.id}">
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:4px;white-space:nowrap;">
+        <span style="font-size:11px;font-weight:700;letter-spacing:0.5px;">DAY ${i+1}</span>
+        <span class="disp" style="font-size:11px;">${esc(d.date.slice(5).replace("-", "/"))}（${esc(d.dow)}）</span>
+      </div>
+    </div>`).join("");
+
+  const items = active.items.map(it => {
+    const mapUrl = mapUrlFor(it);
+    const mapBtn = mapUrl ? `<a class="map-btn" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 地圖</a>` : "";
+    const howBlock = it.how ? `<details class="how-details"><summary class="nav-link-btn">路線</summary><div class="how-text">${esc(it.how)}</div></details>` : "";
+    const actionsRow = (mapBtn || howBlock)
+      ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:8px;">${mapBtn}${howBlock}</div>`
+      : "";
+    return `
+      <div class="item-row">
+        <div class="dot"></div>
+        <div class="card" style="flex:1;">
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span class="disp" style="font-weight:700;font-size:14px;color:var(--brick);">${esc(it.t)}</span>
+            <span style="font-weight:600;font-size:14px;">${esc(it.title)}</span>
+          </div>
+          ${it.note ? `<div style="font-size:12px;color:var(--moss);margin-top:3px;white-space:pre-wrap;">${esc(it.note)}</div>` : ""}
+          ${actionsRow}
+        </div>
+      </div>`;
+  }).join("");
+
+  const kv = (k, v) => `<div class="kv"><b>${k}</b><span>${esc(v)}</span></div>`;
+
+  const expandedBody = state.pastExpanded ? `
+    <div style="margin-top:12px;background:var(--surface);border-radius:16px;padding:14px 4px 20px;box-shadow:0 1px 2px rgba(74,68,60,0.06), 0 2px 8px rgba(74,68,60,0.04);">
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;padding:0 12px 10px;">${tabs}</div>
+
+      <div style="padding:4px 16px 8px;display:flex;align-items:center;gap:10px;">
+        <button class="icon-btn" data-action="prev-past-day" ${idx===0?"disabled style='opacity:.3'":""}>‹</button>
+        <div>
+          <div class="disp" style="font-size:20px;font-weight:700;line-height:1.1;">${esc(active.theme)}</div>
+          <div style="font-size:12px;color:var(--moss);margin-top:2px;">${esc(active.date)}（${esc(active.dow)}）</div>
+        </div>
+        <button class="icon-btn" data-action="next-past-day" ${idx===days.length-1?"disabled style='opacity:.3'":""}>›</button>
+      </div>
+
+      <div class="rail-wrap" style="padding:6px 14px 8px;">
+        <div class="rail-line" style="left:29px;"></div>
+        <div class="items-list">${items}</div>
+      </div>
+
+      <div style="padding:0 16px;">
+        <div class="sec" style="margin-top:16px;">航班紀錄</div>
+        <div class="card" style="background:var(--paper);padding:12px 14px;">
+          ${kv("去程", pastArchive.flightOut)}
+          <div style="height:1px;background:var(--line);margin:8px 0;"></div>
+          ${kv("回程", pastArchive.flightBack)}
+        </div>
+
+        <div class="sec">住宿紀錄</div>
+        <div class="card" style="background:var(--paper);padding:12px 14px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;">${esc(pastArchive.hotelName)}</div>
+          ${kv("地址", pastArchive.hotelAddress)}
+          ${kv("電話", pastArchive.hotelPhone)}
+          ${kv("交通", pastArchive.hotelAccess)}
+          ${kv("訂位", pastArchive.hotelBooking)}
+        </div>
+
+        <div class="sec">計程車大字卡紀錄</div>
+        <div class="card" style="background:var(--paper);padding:12px 14px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="pill-btn" data-action="open-past-taxi" data-dest="1" style="border-color:var(--brick);color:var(--brick);">${esc(pastArchive.taxi1.label)}</button>
+            <button class="pill-btn" data-action="open-past-taxi" data-dest="2" style="border-color:var(--brick);color:var(--brick);">${esc(pastArchive.taxi2.label)}</button>
+          </div>
+        </div>
+
+        <div class="sec">當時行李清單</div>
+        <div class="card" style="background:var(--paper);padding:12px 14px;">
+          <div style="font-size:13px;line-height:1.8;">${pastArchive.checklist.map(c => `・${esc(c)}`).join("<br/>")}</div>
+        </div>
+
+        <div style="margin-top:18px;text-align:center;">
+          <button class="pill-btn" data-action="toggle-past-archive">▴ 收合整份行程</button>
+        </div>
+      </div>
+    </div>` : "";
+
+  return `
+    <div style="padding:18px 20px 28px;">
+      <div style="font-size:12px;color:var(--moss);margin-bottom:12px;">點擊標題卡片即可展開或收合整份紀錄</div>
+
+      <div class="archive-header" data-action="toggle-past-archive">
+        <div>
+          <div style="font-size:10px;color:var(--brass);font-weight:700;letter-spacing:1.8px;">${esc(pastArchive.subtitle)}</div>
+          <div class="disp" style="font-size:20px;font-weight:700;margin-top:2px;">${esc(pastArchive.title)}</div>
+          <div style="font-size:12px;color:var(--moss);margin-top:2px;">${esc(pastArchive.dateRange)}・共 ${days.length} 天</div>
+        </div>
+        <div class="archive-toggle-badge">${state.pastExpanded ? "▾ 收合" : "▸ 展開"}</div>
+      </div>
+
+      ${expandedBody}
+    </div>`;
+}
+
 function taxiOverlay() {
-  const asakusa = state.taxiDest === "asakusa";
-  const body = asakusa ? `
-        <div style="font-size:30px;font-weight:700;line-height:1.35;margin-bottom:14px;">東武浅草駅<br/><span style="font-size:22px;font-weight:600;">（松屋浅草）</span></div>
-        <div style="font-size:22px;line-height:1.6;margin-bottom:28px;">〒111-0033<br/>東京都台東区花川戸1-4-1</div>` : `
-        <div style="font-size:30px;font-weight:700;line-height:1.35;margin-bottom:14px;">相鉄フレッサイン<br/>東京田町</div>
-        <div style="font-size:22px;line-height:1.6;margin-bottom:28px;">〒108-0023<br/>東京都港区芝浦3-14-21</div>`;
+  if (state.pastTaxiModal) {
+    const t = state.pastTaxiModal === "2" ? pastArchive.taxi2 : pastArchive.taxi1;
+    return `
+      <div style="position:fixed;inset:0;z-index:100;background:var(--paper);overflow-y:auto;">
+        <div style="max-width:480px;margin:0 auto;padding:28px 24px 40px;">
+          <div style="font-size:15px;color:var(--moss);margin-bottom:18px;">この住所までお願いします。</div>
+          <div style="font-size:30px;font-weight:700;line-height:1.35;margin-bottom:14px;white-space:pre-wrap;">${esc(t.title)}</div>
+          <div style="font-size:22px;line-height:1.6;margin-bottom:28px;white-space:pre-wrap;">${esc(t.addr)}</div>
+          <button data-action="close-past-taxi" style="width:100%;background:var(--ink);color:#fff;border:none;border-radius:10px;padding:14px 0;font-size:15px;font-weight:700;cursor:pointer;">關閉</button>
+        </div>
+      </div>`;
+  }
+  const isTwo = state.taxiDest === "2";
+  const title = isTwo ? state.prep.taxiTitle2 : state.prep.taxiTitle1;
+  const addr = isTwo ? state.prep.taxiAddr2 : state.prep.taxiAddr1;
   return `
     <div style="position:fixed;inset:0;z-index:100;background:var(--paper);overflow-y:auto;">
       <div style="max-width:480px;margin:0 auto;padding:28px 24px 40px;">
-        <div style="font-size:15px;color:var(--moss);margin-bottom:18px;">この住所までお願いします。</div>
-        ${body}
+        <div style="font-size:15px;color:var(--moss);margin-bottom:18px;">Please take me to this address:</div>
+        <div style="font-size:30px;font-weight:700;line-height:1.35;margin-bottom:14px;white-space:pre-wrap;">${esc(title)}</div>
+        <div style="font-size:22px;line-height:1.6;margin-bottom:28px;white-space:pre-wrap;">${esc(addr)}</div>
         <button data-action="toggle-taxi" style="width:100%;background:var(--ink);color:#fff;border:none;border-radius:10px;padding:14px 0;font-size:15px;font-weight:700;cursor:pointer;">關閉</button>
       </div>
     </div>`;
@@ -608,21 +815,45 @@ function taxiOverlay() {
 
 /* ---------------- top-level render ---------------- */
 function render() {
+  document.title = state.meta.title || "我的旅行計畫";
   const root = document.getElementById("root");
+  const headerBlock = state.tab === "past" ? "" : (state.editingMeta ? `
+    <div style="padding:18px 20px 8px;display:flex;flex-direction:column;gap:6px;">
+      <input type="text" data-action="edit-meta" data-field="subtitle" value="${esc(state.meta.subtitle)}" placeholder="英文小標（例：KYOTO・OSAKA）" />
+      <input type="text" data-action="edit-meta" data-field="title" value="${esc(state.meta.title)}" placeholder="行程主標題" />
+      <input type="text" data-action="edit-meta" data-field="dateRange" value="${esc(state.meta.dateRange)}" placeholder="日期區間（例：2027.04.01 — 04.06）" />
+      <div style="text-align:right;">
+        <button data-action="toggle-edit-meta" class="pill-btn on">✓ 完成標題編輯</button>
+      </div>
+    </div>` : `
+    <div style="padding:20px 20px 4px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-size:11px;color:var(--brass);font-weight:700;letter-spacing:2px;">${esc(state.meta.subtitle)}</div>
+        <div class="disp" style="font-size:26px;font-weight:700;margin-top:2px;">${esc(state.meta.title)}</div>
+        <div style="font-size:12px;color:var(--moss);margin-top:1px;">${esc(state.meta.dateRange)}</div>
+        <div style="height:2px;width:36px;background:var(--brass);border-radius:2px;margin-top:10px;"></div>
+      </div>
+      <button data-action="toggle-edit-meta" class="pill-btn" style="flex:0 0 auto;font-size:11px;padding:4px 10px;">✎ 標題</button>
+    </div>`);
+
+  const bodyContent = state.tab === "itinerary"
+    ? renderItinerary()
+    : state.tab === "bill"
+      ? renderBill()
+      : state.tab === "past"
+        ? renderPast()
+        : renderPrep();
+
   root.innerHTML = `
-    <div style="padding:20px 20px 4px;">
-      <div style="font-size:11px;color:var(--brass);font-weight:700;letter-spacing:2px;">TOKYO・KAMAKURA・NIKKO</div>
-      <div class="disp" style="font-size:26px;font-weight:700;margin-top:2px;">東京自由行</div>
-      <div style="font-size:12px;color:var(--moss);margin-top:1px;">2026.11.14 — 11.19</div>
-      <div style="height:2px;width:36px;background:var(--brass);border-radius:2px;margin-top:10px;"></div>
-    </div>
-    ${state.tab === "itinerary" ? renderItinerary() : state.tab === "bill" ? renderBill() : renderPrep()}
+    ${headerBlock}
+    ${bodyContent}
     <div class="bottom-nav">
       <button class="nav-btn${state.tab==="prep"?" active":""}" data-action="set-tab" data-tab="prep">行前準備</button>
       <button class="nav-btn${state.tab==="itinerary"?" active":""}" data-action="set-tab" data-tab="itinerary">每日行程</button>
       <button class="nav-btn${state.tab==="bill"?" active":""}" data-action="set-tab" data-tab="bill">分帳</button>
+      <button class="nav-btn${state.tab==="past"?" active":""}" data-action="set-tab" data-tab="past">過去旅遊</button>
     </div>
-    ${state.showTaxi ? taxiOverlay() : ""}`;
+    ${(state.showTaxi || state.pastTaxiModal) ? taxiOverlay() : ""}`;
   attachEvents();
   persist();
 }
@@ -634,8 +865,37 @@ function attachEvents() {
   root.querySelectorAll("[data-action]").forEach(el => {
     const action = el.dataset.action;
 
+    if (action === "toggle-edit-meta") {
+      el.addEventListener("click", () => { state.editingMeta = !state.editingMeta; render(); });
+    }
+    if (action === "edit-meta") {
+      el.addEventListener("input", () => {
+        state.meta[el.dataset.field] = el.value;
+        if (el.dataset.field === "title") document.title = el.value || "我的旅行計畫";
+        persist();
+      });
+    }
     if (action === "select-day") {
       el.addEventListener("click", () => { state.activeDayId = el.dataset.day; state.editingDay = false; render(); });
+    }
+    if (action === "add-day") {
+      el.addEventListener("click", () => {
+        const nd = { id: uid(), date: "", dow: "", theme: `第 ${state.days.length + 1} 天`, items: [] };
+        state.days.push(nd);
+        state.activeDayId = nd.id;
+        state.editingDay = true;
+        render();
+      });
+    }
+    if (action === "remove-day") {
+      el.addEventListener("click", () => {
+        if (state.days.length <= 1) return;
+        if (!confirm("確定要刪除這一天和裡面的所有行程嗎？")) return;
+        const idx = state.days.findIndex(d => d.id === state.activeDayId);
+        state.days.splice(idx, 1);
+        state.activeDayId = state.days[Math.max(0, idx - 1)].id;
+        render();
+      });
     }
     if (action === "prev-day" || action === "next-day") {
       el.addEventListener("click", () => {
@@ -647,24 +907,11 @@ function attachEvents() {
     if (action === "toggle-edit-day") {
       el.addEventListener("click", () => { state.editingDay = !state.editingDay; render(); });
     }
-    if (action === "sync-latest") {
-      el.addEventListener("click", () => {
-        const ok = confirm("這會把每日行程和旅伴名單換成這個檔案裡最新的內容，你自己手動改過的行程項目、旅伴名單會被覆蓋（分帳金額紀錄和行前清單不受影響）。確定要套用嗎？");
-        if (!ok) return;
-        const keepId = state.activeDayId;
-        state.days = defaultDays();
-        state.people = defaultPeople();
-        state.activeDayId = state.days.find(d => d.id === keepId) ? keepId : state.days[0].id;
-        state.editingDay = false;
-        persist();
-        render();
-      });
-    }
-
-    if (action === "edit-theme") {
+    if (action === "edit-day-field") {
       el.addEventListener("input", () => {
         const d = state.days.find(d => d.id === state.activeDayId);
-        d.theme = el.value; persist();
+        d[el.dataset.field] = el.value;
+        persist();
       });
     }
     if (action === "edit-item") {
@@ -686,7 +933,7 @@ function attachEvents() {
       el.addEventListener("click", () => {
         const d = state.days.find(d => d.id === state.activeDayId);
         const at = el.dataset.idx !== undefined ? parseInt(el.dataset.idx, 10) : d.items.length;
-        d.items.splice(at, 0, { t:"12:00", title:"新行程", note:"", how:"" });
+        d.items.splice(at, 0, { t:"", title:"", note:"", how:"", map:"" });
         render();
       });
     }
@@ -702,6 +949,25 @@ function attachEvents() {
     }
     if (action === "set-tab") {
       el.addEventListener("click", () => { state.tab = el.dataset.tab; render(); });
+    }
+    if (action === "toggle-past-archive") {
+      el.addEventListener("click", () => { state.pastExpanded = !state.pastExpanded; render(); });
+    }
+    if (action === "select-past-day") {
+      el.addEventListener("click", () => { state.pastDayId = el.dataset.day; render(); });
+    }
+    if (action === "prev-past-day" || action === "next-past-day") {
+      el.addEventListener("click", () => {
+        const idx = pastArchive.days.findIndex(d => d.id === state.pastDayId);
+        const n = idx + (action === "prev-past-day" ? -1 : 1);
+        if (n >= 0 && n < pastArchive.days.length) { state.pastDayId = pastArchive.days[n].id; render(); }
+      });
+    }
+    if (action === "open-past-taxi") {
+      el.addEventListener("click", () => { state.pastTaxiModal = el.dataset.dest || "1"; render(); });
+    }
+    if (action === "close-past-taxi") {
+      el.addEventListener("click", () => { state.pastTaxiModal = null; render(); });
     }
     if (action === "add-person") {
       el.addEventListener("click", () => {
@@ -789,7 +1055,7 @@ function attachEvents() {
             if (v > 0) shares[p] = v;
           });
           const sum = Object.values(shares).reduce((s, v) => s + v, 0);
-          if (Object.keys(shares).length === 0 || Math.abs(sum - amt) > 0.5) return; // must add up to total
+          if (Object.keys(shares).length === 0 || Math.abs(sum - amt) > 0.5) return;
         } else {
           if (state.billForm.split.length === 0) return;
           const share = amt / state.billForm.split.length;
@@ -804,6 +1070,26 @@ function attachEvents() {
       el.addEventListener("click", () => {
         state.expenses = state.expenses.filter(e => e.id !== el.dataset.id);
         render();
+      });
+    }
+    if (action === "clear-bill") {
+      el.addEventListener("click", () => {
+        if (!confirm("確定要清空所有旅伴和支出紀錄嗎？清空後無法復原。")) return;
+        state.people = [];
+        state.expenses = [];
+        state.billDayFilter = "all";
+        state.showBillForm = false;
+        state.billForm = { title:"", amount:"", payer:"", split:[], mode:"equal", customShares:{}, dayId:null };
+        render();
+      });
+    }
+    if (action === "toggle-edit-prep") {
+      el.addEventListener("click", () => { state.editingPrep = !state.editingPrep; render(); });
+    }
+    if (action === "edit-prep") {
+      el.addEventListener("input", () => {
+        state.prep[el.dataset.field] = el.value;
+        persist();
       });
     }
     if (action === "toggle-taxi") {
@@ -850,13 +1136,27 @@ function attachEvents() {
         }
       });
     }
+    if (action === "reset-all") {
+      el.addEventListener("click", () => {
+        if (!confirm("確定要清空所有標題、行程、分帳與行前準備嗎？清空後無法復原。")) return;
+        state.meta = defaultMeta();
+        state.days = defaultDays();
+        state.people = [];
+        state.expenses = [];
+        state.checklist = [];
+        state.prep = defaultPrep();
+        state.activeDayId = state.days[0].id;
+        state.billDayFilter = "all";
+        state.editingMeta = false;
+        state.editingDay = false;
+        state.editingPrep = false;
+        state.showBillForm = false;
+        render();
+      });
+    }
   });
-
-  // keep un-rerendered text inputs snappy: don't lose focus on 'input' handlers above (they don't call render()).
 }
 
-/* Lightweight refresh of just the "remaining to allocate" hint under the
-   custom-amount inputs, so typing doesn't lose input focus via full re-render. */
 function renderCustomDiffOnly() {
   const hint = document.getElementById("custDiffHint");
   if (!hint) return;
@@ -866,8 +1166,8 @@ function renderCustomDiffOnly() {
   hint.style.color = diff === 0 ? "var(--moss)" : "var(--brick)";
   hint.style.fontWeight = diff === 0 ? "400" : "700";
   hint.textContent = diff === 0
-    ? `✓ 剛好分配完 ¥${custTotal.toLocaleString()}`
-    : (diff > 0 ? `還差 ¥${diff.toLocaleString()} 未分配` : `已超過總金額 ¥${Math.abs(diff).toLocaleString()}`);
+    ? `✓ 剛好分配完 $${custTotal.toLocaleString()}`
+    : (diff > 0 ? `還差 $${diff.toLocaleString()} 未分配` : `已超過總金額 $${Math.abs(diff).toLocaleString()}`);
 }
 
 render();
